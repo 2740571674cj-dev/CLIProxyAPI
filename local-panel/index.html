@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLIProxyAPI Panel</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #16181d;
+      --panel-hover: #1c1e24;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(255, 255, 255, 0.2);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-subtle: rgba(59, 130, 246, 0.15);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --font-ui: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-ui);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Layout */
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 32px;
+    }
+
+    @media (max-width: 900px) {
+      .app-container { grid-template-columns: 1fr; }
+    }
+
+    /* Base components */
+    h1, h2, h3 { margin: 0; font-weight: 600; }
+    h1 { font-size: 24px; letter-spacing: -0.02em; margin-bottom: 8px; }
+    h2 { font-size: 16px; margin-bottom: 16px; color: #f8fafc; }
+    p { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; }
+    
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+
+    /* Inputs */
+    .input-group { margin-bottom: 16px; }
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea { min-height: 100px; resize: vertical; margin-bottom: 0px; font-family: var(--font-mono); }
+
+    /* Tags & Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+    .badge.success { color: var(--success); background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
+    .badge.warning { color: var(--warning); background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); }
+    .badge.danger { color: #fca5a5; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); }
+
+    /* Navigation / Sidebar */
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .nav-item {
+      padding: 12px 16px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--accent-subtle);
+      color: #60a5fa;
+      border-left: 3px solid var(--accent);
+    }
+
+    /* Status Panel */
+    .status-panel {
+      font-size: 13px;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-row:last-child { border-bottom: none; }
+    .status-label { color: var(--text-muted); }
+    .status-value { font-weight: 500; font-family: var(--font-mono); }
+
+    /* Account List */
+    .account-card {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.2s;
+    }
+    .account-card.active {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.05);
+    }
+    .account-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .account-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .account-id { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+    .account-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Layout utils */
+    .flex-row { display: flex; gap: 12px; align-items: center; }
+    .flex-wrap { flex-wrap: wrap; }
+    .justify-between { justify-content: space-between; }
+    .mt-4 { margin-top: 16px; }
+    .mb-4 { margin-bottom: 16px; }
+
+    /* Code blocks */
+    pre {
+      background: #0f1115;
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      overflow-x: auto;
+      color: #bae6fd;
+      margin: 0;
+    }
+
+    /* Setup Views */
+    .view-section { display: none; animation: fadeIn 0.3s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Chat window */
+    .chat-container {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      height: 300px;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .chat-msg {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      max-width: 85%;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .chat-msg.user {
+      background: var(--accent-subtle);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #e0f2fe;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-msg.assistant {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.system {
+      align-self: center;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    
+    .notice-box {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Sidebar -->
+    <aside>
+      <div style="margin-bottom: 32px;">
+        <h1>CLIProxyAPI</h1>
+        <p style="font-size: 13px;">Advanced Management Console</p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-item active" data-target="view-dashboard" onclick="switchTab(this)">
+          <span>仪表盘概览</span>
+        </div>
+        <div class="nav-item" data-target="view-codex" onclick="switchTab(this)">
+          <span>OpenAI Codex 账号</span>
+          <span class="badge" id="count-codex">0</span>
+        </div>
+        <div class="nav-item" data-target="view-antigravity" onclick="switchTab(this)">
+          <span>Antigravity 账号</span>
+          <span class="badge" id="count-antigravity">0</span>
+        </div>
+        <div class="nav-item" data-target="view-test-codex" onclick="switchTab(this)">
+          <span>Codex 调试终端</span>
+        </div>
+        <div class="nav-item" data-target="view-test-antigravity" onclick="switchTab(this)">
+          <span>Antigravity 调试</span>
+        </div>
+      </nav>
+
+      <div class="card status-panel mt-4" style="margin-top: 32px; padding: 16px;">
+        <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 12px;">系统状态</h3>
+        <div class="status-row">
+          <span class="status-label">核心服务</span>
+          <span class="status-value badge success" id="status-core">在线</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">当前 API Key</span>
+          <span class="status-value" id="status-key">未同步</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">最后同步时间</span>
+          <span class="status-value" id="status-time">--:--</span>
+        </div>
+        <button class="btn btn-secondary" style="width: 100%; margin-top: 16px;" onclick="syncServer()">立刻同步数据</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+      
+      <!-- View: Dashboard -->
+      <section id="view-dashboard" class="view-section active">
+        <h2>全局配置</h2>
+        <div class="card">
+          <p>配置 CLIProxyAPI 服务地址。所有面板功能都将与此服务实例通信。</p>
+          <div class="input-group">
+            <label>API Base URL</label>
+            <input type="url" id="config-base" value="http://127.0.0.1:8317">
+          </div>
+          <div class="input-group">
+            <label>Management Key (可选默认配置)</label>
+            <input type="password" id="config-mgmt-key" value="gZLRUmHHbBDaw3Wx4ka3MGi8xOZwZU0R">
+          </div>
+          <button class="btn btn-primary" onclick="syncServer()">保存并连接</button>
+        </div>
+
+        <div id="dashboard-notice" class="notice-box" style="display: none;"></div>
+      </section>
+
+      <!-- View: Codex Management -->
+      <section id="view-codex" class="view-section">
+        <div class="flex-row justify-between mb-4">
+          <h2>OpenAI Codex 账号管理</h2>
+          <div class="flex-row">
+            <button class="btn btn-primary" onclick="startOauthFlow('codex')">添加 Codex 账号</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('file-upload').click()">导入账号文件</button>
+          </div>
+        </div>
+        
+        <div id="oauth-flow-codex" class="notice-box" style="display: none;"></div>
+        
+        <div class="card">
+          <p>管理系统中安装的 Codex (ChatGPT) OAuth 认证凭证。你可以通过禁用/启用实现账号独占切换。</p>
+          <div id="list-codex">
+            <div style="text-align: center; padding: 40px; color: var(--text-muted);">请先同步服务数据</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Antigravity Management -->
+      <section id="view-antigravity" class="view-section">
+        <div class="flex-row justify-between mb-4">
+          <h2>Antigravity 账号管理</h2>
+          <div class="flex-row">
+            <button class="btn btn-primary" onclick="startOauthFlow('antigravity')">添加 Antigravity 账号</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('file-upload').click()">导入账号文件</button>
+          </div>
+        </div>
+
+        <div id="oauth-flow-antigravity" class="notice-box" style="display: none;"></div>
+
+        <div class="card" style="border-left: 3px solid var(--primary);">
+          <div class="flex-row justify-between" style="align-items: center;">
+            <div>
+              <h3 style="font-size: 15px; margin: 0 0 4px;">CDP Bridge 服务</h3>
+              <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Antigravity 桌面应用需要通过 CDP Bridge 来提供 API 服务 (127.0.0.1:9800)</p>
+            </div>
+            <div class="flex-row" style="gap: 10px; align-items: center;">
+              <span class="badge" id="bridge-status" style="font-size: 12px;">检测中...</span>
+              <button class="btn btn-primary" id="bridge-start-btn" onclick="startBridge()">一键启动 Bridge</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p>管理本地或远程 Antigravity 客户端的 OAuth 认证凭证。通过此处进行授权，使管理程序与 Antigravity API Server 进行安全通信。</p>
+          <div id="list-antigravity">
+            <div style="text-align: center; padding: 40px; color: var(--text-muted);">请先同步服务数据</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Codex Testing -->
+      <section id="view-test-codex" class="view-section">
+        <h2>Codex (ChatGPT) 调试终端</h2>
+        <div class="card">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="input-group">
+              <label>Base URL</label>
+              <input type="text" id="cdx-test-base" readonly>
+            </div>
+            <div class="input-group">
+              <label>API Key</label>
+              <input type="text" id="cdx-test-key" placeholder="同步后自动填入">
+            </div>
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <label>Codex 模型</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="cdx-test-model" list="cdx-models-list" placeholder="gpt-5 / o3-pro / codex-mini">
+              <button class="btn btn-secondary" onclick="fetchModelsFor('cdx')">读取模型</button>
+            </div>
+            <datalist id="cdx-models-list"></datalist>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom: 16px; font-size: 15px;">代码示例</h3>
+          <div style="margin-bottom: 16px;">
+            <div class="flex-row justify-between"><label style="font-size: 13px; color: var(--text-muted);">cURL</label><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyCode('cdx-curl')">复制</button></div>
+            <pre id="cdx-curl" style="margin-top: 4px;">等待配置...</pre>
+          </div>
+          <div>
+            <div class="flex-row justify-between"><label style="font-size: 13px; color: var(--text-muted);">Python</label><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyCode('cdx-python')">复制</button></div>
+            <pre id="cdx-python" style="margin-top: 4px;">等待配置...</pre>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex-row justify-between mb-4">
+            <h3 style="font-size: 15px; margin: 0;">Codex 会话测试</h3>
+            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="clearChatFor('cdx')">清空</button>
+          </div>
+          <div class="chat-container" id="cdx-chat-box"><div class="chat-msg system">通过此窗口测试 Codex (ChatGPT) 模型的通信链路</div></div>
+          <div style="display: flex; gap: 12px;">
+            <textarea id="cdx-chat-input" placeholder="输入测试消息..." style="height: 60px; min-height: 60px;"></textarea>
+            <button class="btn btn-primary" style="padding: 0 24px;" id="cdx-send-btn" onclick="sendChatFor('cdx')">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Antigravity Testing -->
+      <section id="view-test-antigravity" class="view-section">
+        <h2>Antigravity 调试终端</h2>
+        <div class="card">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="input-group">
+              <label>Base URL</label>
+              <input type="text" id="agy-test-base" readonly>
+            </div>
+            <div class="input-group">
+              <label>API Key</label>
+              <input type="text" id="agy-test-key" placeholder="同步后自动填入">
+            </div>
+          </div>
+          <div class="input-group" style="margin-bottom: 0;">
+            <label>Antigravity 模型</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="agy-test-model" list="agy-models-list" placeholder="agy / claude-sonnet-4.6 / gemini-3.1-pro-high">
+              <button class="btn btn-secondary" onclick="fetchModelsFor('agy')">读取模型</button>
+            </div>
+            <datalist id="agy-models-list"></datalist>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom: 16px; font-size: 15px;">代码示例</h3>
+          <div style="margin-bottom: 16px;">
+            <div class="flex-row justify-between"><label style="font-size: 13px; color: var(--text-muted);">cURL</label><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyCode('agy-curl')">复制</button></div>
+            <pre id="agy-curl" style="margin-top: 4px;">等待配置...</pre>
+          </div>
+          <div>
+            <div class="flex-row justify-between"><label style="font-size: 13px; color: var(--text-muted);">Python</label><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="copyCode('agy-python')">复制</button></div>
+            <pre id="agy-python" style="margin-top: 4px;">等待配置...</pre>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex-row justify-between mb-4">
+            <h3 style="font-size: 15px; margin: 0;">Antigravity 会话测试</h3>
+            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="clearChatFor('agy')">清空</button>
+          </div>
+          <div class="chat-container" id="agy-chat-box"><div class="chat-msg system">通过此窗口测试 Antigravity 模型的通信链路</div></div>
+          <div style="display: flex; gap: 12px;">
+            <textarea id="agy-chat-input" placeholder="输入测试消息..." style="height: 60px; min-height: 60px;"></textarea>
+            <button class="btn btn-primary" style="padding: 0 24px;" id="agy-send-btn" onclick="sendChatFor('agy')">发送</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <input type="file" id="file-upload" accept=".json" style="display: none;" onchange="handleFileUpload(event)">
+
+  <script>
+    const state = {
+      base: localStorage.getItem("cliproxy_base") || "http://127.0.0.1:8317",
+      mgmtKey: "gZLRUmHHbBDaw3Wx4ka3MGi8xOZwZU0R",
+      apiKey: "",
+      accounts: { codex: [], antigravity: [] },
+      models: [],
+      chat: { cdx: [], agy: [] },
+      authPolling: null
+    };
+
+    const elements = {
+      base: document.getElementById('config-base'),
+      mgmtKey: document.getElementById('config-mgmt-key'),
+      statusCore: document.getElementById('status-core'),
+      statusKey: document.getElementById('status-key'),
+      statusTime: document.getElementById('status-time'),
+      countCodex: document.getElementById('count-codex'),
+      countAntigravity: document.getElementById('count-antigravity'),
+      listCodex: document.getElementById('list-codex'),
+      listAntigravity: document.getElementById('list-antigravity')
+    };
+
+    // Per-provider debug terminal element references
+    function termEl(prefix) {
+      return {
+        base: document.getElementById(`${prefix}-test-base`),
+        key: document.getElementById(`${prefix}-test-key`),
+        model: document.getElementById(`${prefix}-test-model`),
+        modelList: document.getElementById(`${prefix}-models-list`),
+        curl: document.getElementById(`${prefix}-curl`),
+        python: document.getElementById(`${prefix}-python`),
+        chatBox: document.getElementById(`${prefix}-chat-box`),
+        chatInput: document.getElementById(`${prefix}-chat-input`),
+        sendBtn: document.getElementById(`${prefix}-send-btn`)
+      };
+    }
+
+    function escapeHtml(unsafe) {
+      if (!unsafe) return "";
+      return unsafe.toString()
+           .replace(/&/g, "&amp;")
+           .replace(/</g, "&lt;")
+           .replace(/>/g, "&gt;")
+           .replace(/"/g, "&quot;")
+           .replace(/'/g, "&#039;");
+    }
+
+    function switchTab(element) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      element.classList.add('active');
+      document.getElementById(element.getAttribute('data-target')).classList.add('active');
+      localStorage.setItem("cliproxy_active_tab", element.getAttribute('data-target'));
+    }
+
+    // Restore tab
+    const storedTab = localStorage.getItem("cliproxy_active_tab");
+    if (storedTab) {
+        const tabEl = document.querySelector(`[data-target="${storedTab}"]`);
+        if (tabEl) switchTab(tabEl);
+    }
+
+    function getMgmtHeaders() {
+      return {
+        "Authorization": `Bearer ${state.mgmtKey}`,
+        "X-Management-Key": state.mgmtKey,
+        "Accept": "application/json"
+      };
+    }
+
+    async function apiRequest(path, options = {}) {
+      try {
+        const url = `${state.base}${path}`;
+        const response = await fetch(url, options);
+        const contentType = response.headers.get("content-type") || "";
+        const data = contentType.includes("application/json") ? await response.json() : await response.text();
+        
+        if (!response.ok) {
+          const errText = typeof data === 'string' ? data : (data.error || data.message || JSON.stringify(data));
+          throw new Error(`HTTP ${response.status}: ${errText}`);
+        }
+        return data;
+      } catch (e) {
+        throw e;
+      }
+    }
+
+    async function localPanelRequest(path, options = {}) {
+      try {
+        const response = await fetch(path, options);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || response.statusText);
+        return data;
+      } catch (e) {
+        console.error("Local request failed:", e);
+        throw e;
+      }
+    }
+
+    function showNotice(msg, type = "success") {
+      const notice = document.getElementById('dashboard-notice');
+      notice.textContent = msg;
+      notice.style.display = 'block';
+      let border = '1px solid var(--border)', bg = 'rgba(0,0,0,0.2)', color = 'white';
+      if (type === 'success') { bg = 'rgba(16, 185, 129, 0.1)'; border = '1px solid rgba(16, 185, 129, 0.3)'; color = 'var(--success)'; }
+      if (type === 'danger') { bg = 'rgba(239, 68, 68, 0.1)'; border = '1px solid rgba(239, 68, 68, 0.3)'; color = '#fca5a5'; }
+      if (type === 'warning') { bg = 'rgba(245, 158, 11, 0.1)'; border = '1px solid rgba(245, 158, 11, 0.3)'; color = 'var(--warning)'; }
+      notice.style.background = bg; notice.style.border = border; notice.style.color = color;
+      
+      const tabTarget = document.querySelector('.nav-item.active').getAttribute('data-target');
+      if (tabTarget === 'view-dashboard') {
+         setTimeout(() => { notice.style.display = 'none'; }, 4000);
+      } else {
+         alert(msg); // fallback alert for cross-tab messages
+         notice.style.display = 'none';
+      }
+    }
+
+    async function syncServer() {
+      state.base = elements.base.value.replace(/\/+$/, "");
+      state.mgmtKey = elements.mgmtKey.value;
+      localStorage.setItem("cliproxy_base", state.base);
+
+      const btn = document.querySelector('#view-dashboard .btn-primary');
+      if(btn) btn.disabled = true;
+
+      try {
+        elements.statusCore.textContent = "同步中...";
+        elements.statusCore.className = "status-value badge warning";
+
+        const [keysRes, authFilesRes] = await Promise.all([
+          apiRequest("/v0/management/api-keys", { headers: getMgmtHeaders() }),
+          apiRequest("/v0/management/auth-files", { headers: getMgmtHeaders() })
+        ]);
+
+        state.apiKey = (keysRes["api-keys"] && keysRes["api-keys"].length > 0) ? keysRes["api-keys"][0] : "YOUR_API_KEY";
+        // Fill both terminal panels
+        ['cdx', 'agy'].forEach(p => {
+          const t = termEl(p);
+          t.base.value = state.base;
+          t.key.value = state.apiKey;
+        });
+        elements.statusKey.textContent = `${state.apiKey.substring(0, 10)}...`;
+
+        const allFiles = authFilesRes.files || [];
+        state.accounts.codex = allFiles.filter(f => f.provider === "codex" || f.type === "codex");
+        state.accounts.antigravity = allFiles.filter(f => f.provider === "antigravity" || f.type === "antigravity");
+        
+        fetchModelsFor('cdx');
+        fetchModelsFor('agy');
+
+        renderAccounts();
+        updateSnippetsFor('cdx');
+        updateSnippetsFor('agy');
+        
+        elements.statusCore.textContent = "在线";
+        elements.statusCore.className = "status-value badge success";
+        elements.statusTime.textContent = new Date().toLocaleTimeString();
+        if(btn) btn.disabled = false;
+        
+      } catch (e) {
+        if(btn) btn.disabled = false;
+        elements.statusCore.textContent = "离线";
+        elements.statusCore.className = "status-value badge danger";
+      }
+    }
+
+    function renderAccounts() {
+      ['codex', 'antigravity'].forEach(provider => {
+        const list = state.accounts[provider];
+        let domList = elements[`list${provider.charAt(0).toUpperCase() + provider.slice(1)}`];
+        let countEl = elements[`count${provider.charAt(0).toUpperCase() + provider.slice(1)}`];
+        
+        countEl.textContent = list.length;
+        
+        if (list.length === 0) {
+          domList.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 8px;">无可用账号，请点击添加或导入 JSON</div>`;
+          return;
+        }
+
+        domList.innerHTML = list.map(item => {
+          const isActive = !item.disabled && !item.unavailable;
+          const isError = item.unavailable;
+          const statusBadge = isError ? '<span class="badge danger">不可达或已过期</span>' : 
+                             (isActive ? '<span class="badge success">目前启用中</span>' : 
+                              '<span class="badge warning">已停止或禁用</span>')
+          const email = item.email || item.name || item.id || "已认证账户";
+          const id = item.name || item.id;
+          const plan = item.id_token && item.id_token.plan_type ? `<span class="badge" style="margin-left:8px; font-weight: normal; font-size: 11px;">Tier: ${item.id_token.plan_type}</span>` : "";
+          
+          return `
+            <div class="account-card ${isActive ? 'active' : ''}">
+              <div class="account-header">
+                <div>
+                  <div class="account-title">${escapeHtml(email)} ${plan}</div>
+                  <div class="account-id">${escapeHtml(id)}</div>
+                </div>
+                ${statusBadge}
+              </div>
+              <div class="account-actions">
+                <button class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px;" onclick="toggleAccount('${id}', ${isActive})">
+                  ${isActive ? '禁用' : '启用并独占'}
+                </button>
+                <button class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px;" onclick="downloadAccount('${id}')">导出文件</button>
+                <button class="btn btn-danger" style="padding: 6px 10px; font-size: 12px;" onclick="deleteAccount('${id}')">删除凭证</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    async function toggleAccount(id, isCurrentlyActive) {
+      if (isCurrentlyActive) {
+        await apiRequest("/v0/management/auth-files/status", {
+          method: "PATCH",
+          headers: { ...getMgmtHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ name: id, disabled: true })
+        });
+      } else {
+        const provider = state.accounts.codex.find(x => (x.name||x.id) === id) ? 'codex' : 'antigravity';
+        for (const item of state.accounts[provider]) {
+          const accId = item.name || item.id;
+          if (accId !== id && (!item.disabled)) {
+            await apiRequest("/v0/management/auth-files/status", {
+              method: "PATCH",
+              headers: { ...getMgmtHeaders(), "Content-Type": "application/json" },
+              body: JSON.stringify({ name: accId, disabled: true })
+            });
+          }
+        }
+        await apiRequest("/v0/management/auth-files/status", {
+          method: "PATCH",
+          headers: { ...getMgmtHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ name: id, disabled: false })
+        });
+      }
+      await syncServer();
+    }
+
+    async function deleteAccount(id) {
+      if(!confirm("确定永久删除此验证凭证吗？")) return;
+      await apiRequest(`/v0/management/auth-files?name=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: getMgmtHeaders()
+      });
+      await syncServer();
+    }
+
+    async function downloadAccount(id) {
+      const response = await fetch(`${state.base}/v0/management/auth-files/download?name=${encodeURIComponent(id)}`, {
+        headers: getMgmtHeaders()
+      });
+      if (!response.ok) return alert("导出失败");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = id;
+      a.click();
+    }
+
+    async function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      
+      try {
+        await apiRequest("/v0/management/auth-files", {
+          method: "POST",
+          headers: getMgmtHeaders(),
+          body: formData
+        });
+        await syncServer();
+        alert("导入凭证成功！");
+      } catch (err) {
+        alert("导入失败: " + err.message);
+      }
+      e.target.value = "";
+    }
+
+    async function fetchModelsFor(prefix) {
+      try {
+        const t = termEl(prefix);
+        const data = await apiRequest("/v1/models", {
+          headers: { "Authorization": `Bearer ${state.apiKey}` }
+        });
+        state.models = data.data || data.models || [];
+        t.modelList.innerHTML = state.models.map(m => `<option value="${escapeHtml(m.id || m.name)}"></option>`).join('');
+        if (state.models.length > 0 && !t.model.value) {
+          t.model.value = state.models[0].id || state.models[0].name;
+        }
+        updateSnippetsFor(prefix);
+      } catch (e) {}
+    }
+
+    function updateSnippetsFor(prefix) {
+      const t = termEl(prefix);
+      const key = (t.key && t.key.value) || "YOUR_API_KEY";
+      const model = (t.model && t.model.value) || (prefix === 'agy' ? 'agy' : 'gpt-5');
+      const msg = "你好，请确认连通性。";
+      
+      if(t.curl) t.curl.textContent = `curl ${state.base}/v1/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${model}",\n    "messages": [{"role": "user", "content": "${msg}"}]\n  }'`;
+      
+      if(t.python) t.python.textContent = `import requests\n\nresp = requests.post(\n  "${state.base}/v1/chat/completions",\n  headers={"Authorization": "Bearer ${key}"},\n  json={"model": "${model}", "messages": [{"role": "user", "content": "${msg}"}]}\n)\nprint(resp.json())`;
+    }
+
+    // Wire up input listeners for both terminals
+    ['cdx', 'agy'].forEach(p => {
+      const t = termEl(p);
+      if (t.model) t.model.addEventListener('input', () => updateSnippetsFor(p));
+      if (t.key) t.key.addEventListener('input', () => updateSnippetsFor(p));
+      if (t.chatInput) t.chatInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatFor(p); }
+      });
+    });
+
+    async function startOauthFlow(provider) {
+      const noticeBox = document.getElementById(`oauth-flow-${provider}`);
+      try {
+        const payload = await apiRequest(`/v0/management/${provider}-auth-url?is_webui=true`, {
+           headers: getMgmtHeaders()
+        });
+        
+        noticeBox.style.display = "block";
+        noticeBox.innerHTML = `
+          <h3 style="margin: 0 0 10px; font-size: 15px;">授权准备就绪</h3>
+          <p style="margin-bottom: 8px;">请在新窗口中登录你的 ${provider === 'codex' ? 'ChatGPT' : 'Antigravity'} 账号。为了防止串号，建议使用不同浏览器的隐私窗口。</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" style="background: rgba(255,255,255,0.15);" onclick="fetch('/api/open-url', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url:'${payload.url}', mode:'edge-fresh'})})">打开全新 Edge</button>
+            <button class="btn btn-secondary" style="background: rgba(255,255,255,0.15);" onclick="fetch('/api/open-url', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url:'${payload.url}', mode:'chrome-fresh'})})">打开全新 Chrome</button>
+            <button class="btn btn-secondary" style="border:1px dashed var(--border);" onclick="window.open('${payload.url}', '_blank')">或者 使用默认浏览器</button>
+          </div>
+        `;
+        
+        if (state.authPolling) clearInterval(state.authPolling);
+        state.authPolling = setInterval(async () => {
+          try {
+            const status = await apiRequest(`/v0/management/get-auth-status?state=${encodeURIComponent(payload.state)}`, {
+               headers: getMgmtHeaders()
+            });
+            if (status.status === "ok") {
+               clearInterval(state.authPolling);
+               noticeBox.style.display = "none";
+               await syncServer();
+               alert(`【成功】新 ${provider.toUpperCase()} 系统账号添加成功！`);
+            }
+            if (status.status === "error") {
+               clearInterval(state.authPolling);
+               noticeBox.innerHTML = `<p style="color: var(--danger)">授权流程失败: ${status.error}</p>`;
+            }
+          } catch(e) {}
+        }, 3000);
+
+      } catch (e) {
+        noticeBox.style.display = "block";
+        noticeBox.innerHTML = `<p style="color: var(--danger)">获取授权失败：${e.message}。请检查服务是否正常运行。</p>`;
+      }
+    }
+
+    function renderChatFor(prefix) {
+      const t = termEl(prefix);
+      const history = state.chat[prefix];
+      if (!history.length) {
+        t.chatBox.innerHTML = '<div class="chat-msg system">在此处发送消息以测试通信链路</div>';
+        return;
+      }
+      t.chatBox.innerHTML = history.map(m => `<div class="chat-msg ${m.role}">${escapeHtml(m.content)}</div>`).join('');
+      t.chatBox.scrollTop = t.chatBox.scrollHeight;
+    }
+
+    function clearChatFor(prefix) {
+      state.chat[prefix] = [];
+      renderChatFor(prefix);
+    }
+
+    async function sendChatFor(prefix) {
+      const t = termEl(prefix);
+      const text = t.chatInput.value.trim();
+      const model = t.model.value;
+      const key = t.key.value;
+      if (!text || !model || !key) return alert("请先填写 API Key、目标模型和消息内容");
+
+      t.chatInput.value = "";
+      t.sendBtn.disabled = true;
+      t.sendBtn.textContent = "发送中...";
+      
+      state.chat[prefix].push({ role: "user", content: text });
+      renderChatFor(prefix);
+
+      try {
+        const response = await fetch(`${state.base}/v1/chat/completions`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: model, messages: state.chat[prefix] })
+        });
+        const data = await response.json();
+        const reply = data.choices ? data.choices[0].message.content : JSON.stringify(data);
+        state.chat[prefix].push({ role: "assistant", content: reply });
+        renderChatFor(prefix);
+      } catch (e) {
+        state.chat[prefix].push({ role: "assistant", content: `❌ 请求失败: ${e.message}` });
+        renderChatFor(prefix);
+      } finally {
+        t.sendBtn.disabled = false;
+        t.sendBtn.textContent = "发送";
+      }
+    }
+
+    async function copyCode(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      try {
+        await navigator.clipboard.writeText(el.textContent);
+        showNotice("代码已复制到剪贴板", "success");
+      } catch (e) {
+        showNotice("复制失败: " + e.message, "danger");
+      }
+    }
+
+    async function checkBridgeStatus() {
+      const badge = document.getElementById('bridge-status');
+      const btn = document.getElementById('bridge-start-btn');
+      try {
+        const res = await fetch('/api/antigravity-status');
+        const data = await res.json();
+        if (data.ok) {
+          badge.textContent = `在线 (✕${data.count})`;
+          badge.className = 'badge success';
+          btn.textContent = '已运行';
+          btn.disabled = true;
+        } else {
+          badge.textContent = '离线';
+          badge.className = 'badge danger';
+          btn.textContent = '一键启动 Bridge';
+          btn.disabled = false;
+        }
+      } catch (e) {
+        badge.textContent = '未知';
+        badge.className = 'badge warning';
+      }
+    }
+
+    async function startBridge() {
+      const btn = document.getElementById('bridge-start-btn');
+      btn.disabled = true;
+      btn.textContent = '启动中...';
+      try {
+        const res = await fetch('/api/start-antigravity-bridge', { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          showNotice(data.message, 'success');
+          // Poll for bridge to come online
+          let attempts = 0;
+          const poll = setInterval(async () => {
+            attempts++;
+            await checkBridgeStatus();
+            const badge = document.getElementById('bridge-status');
+            if (badge.textContent.startsWith('在线') || attempts > 10) {
+              clearInterval(poll);
+            }
+          }, 2000);
+        } else {
+          showNotice(data.error || '启动失败', 'danger');
+          btn.disabled = false;
+          btn.textContent = '一键启动 Bridge';
+        }
+      } catch (e) {
+        showNotice('请求失败: ' + e.message, 'danger');
+        btn.disabled = false;
+        btn.textContent = '一键启动 Bridge';
+      }
+    }
+
+    // Check bridge status on load
+    checkBridgeStatus();
+    // Also re-check every 30s
+    setInterval(checkBridgeStatus, 30000);
+
+    elements.base.value = state.base;
+    syncServer();
+  </script>
+</body>
+</html>

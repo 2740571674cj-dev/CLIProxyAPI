@@ -1,0 +1,65 @@
+# CLIProxyAPI 配置文件
+# 官方文档: https://help.router-for.me/cn/
+
+# 监听地址 - 使用 "0.0.0.0" 允许局域网访问，"127.0.0.1" 仅本机访问
+host: "0.0.0.0"
+# 服务端口
+port: 8317
+# TLS/HTTPS 设置 (一般本地使用不需要开启)
+tls:
+  enable: false
+  cert: ""
+  key: ""
+# 管理 API 设置
+remote-management:
+  allow-remote: true
+  secret-key: "$2a$10$3ncZSeJ7aMRIjtZ1lXwdQeS6ZLKXmkLorigYQ8opNK5N2V2aDGgDu"
+  disable-control-panel: false
+  panel-github-repository: "https://github.com/router-for-me/Cli-Proxy-API-Management-Center"
+# 认证文件存储目录 (登录后的 Token 存放位置)
+auth-dir: "~/.cli-proxy-api"
+# API 密钥 - 客户端调用时需要携带的密钥 (可自定义)
+# 调用时设置 Authorization: Bearer your-api-key
+api-keys:
+  - "sk-cliproxy-chatgpt"
+# 调试模式
+debug: false
+# HTTP 代理 (如果需要通过代理访问 OpenAI)
+# 格式: "http://127.0.0.1:7890" 或 "socks5://127.0.0.1:7890"
+proxy-url: ""
+# 请求重试次数
+request-retry: 3
+# 路由策略 (多账号时的负载均衡策略)
+routing:
+  strategy: "round-robin"
+
+# ===== Antigravity 反代 (指纹伪装) =====
+# 通过 openai-compatibility 将本地 Antigravity API 包装为标准 OpenAI API
+openai-compatibility:
+  - name: "local-ide"                              # 伪装成本地 IDE 请求，不暴露代理标识
+    base-url: "http://127.0.0.1:9800/v1"           # 本地 Antigravity API 地址 (CDP Bridge)
+    headers:
+      User-Agent: "vscode/1.96.0 (Windows; x64)"   # 伪装成 VS Code 客户端
+      Accept: "application/json"
+      X-Request-Source: "ide-extension"             # 模拟 IDE 扩展请求头
+    api-key-entries:
+      - api-key: "agy-local-key"
+        proxy-url: "direct"                         # 直连本地，不走全局代理
+    models:
+      - name: "antigravity"
+        alias: "agy"
+      - name: "Claude Sonnet 4.6 (Thinking)"
+        alias: "claude-sonnet-4.6"
+      - name: "Claude Opus 4.6 (Thinking)"
+        alias: "claude-opus-4.6"
+      - name: "Gemini 3.1 Pro (High)"
+        alias: "gemini-3.1-pro-high"
+      - name: "Gemini 3.1 Pro (Low)"
+        alias: "gemini-3.1-pro-low"
+      - name: "Gemini 3 Flash"
+        alias: "gemini-3-flash"
+      - name: "GPT-OSS 120B (Medium)"
+        alias: "gpt-oss-120b"
+
+# 关闭上游响应头透传，防止泄露后端信息
+passthrough-headers: false
